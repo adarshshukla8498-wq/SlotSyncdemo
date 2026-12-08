@@ -1,0 +1,281 @@
+{
+  "info": {
+    "name": "SlotSync API",
+    "description": "Counselling slot booking platform API collection covering happy paths and 401/403/409/422 failure cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "adminToken", "value": "" },
+    { "key": "counsellorToken", "value": "" },
+    { "key": "studentToken", "value": "" },
+    { "key": "counsellorId", "value": "" },
+    { "key": "slotId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "slotVersion", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Student (201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"newstudent@slotsync.local\",\n  \"password\": \"StudentPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Success (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student1@slotsync.local\",\n  \"password\": \"Student123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Wrong Password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student1@slotsync.local\",\n  \"password\": \"WrongPassword!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token Rotation (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Me Authenticated (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Me Unauthenticated (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Slots",
+      "item": [
+        {
+          "name": "List Slots Cursor Paginated (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/slots?from=2026-01-01T00:00:00.000Z&to=2027-01-01T00:00:00.000Z&limit=20"
+          }
+        },
+        {
+          "name": "Create Slot as Admin (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counsellorId\": \"{{counsellorId}}\",\n  \"title\": \"Portfolio Review\",\n  \"startsAt\": \"2026-12-20T10:00:00.000+05:30\",\n  \"endsAt\": \"2026-12-20T10:45:00.000+05:30\",\n  \"capacity\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Slot as Student (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/slots",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counsellorId\": \"{{counsellorId}}\",\n  \"title\": \"Unauthorized Slot\",\n  \"startsAt\": \"2026-12-20T10:00:00.000+05:30\",\n  \"endsAt\": \"2026-12-20T10:45:00.000+05:30\",\n  \"capacity\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Slot Optimistic Version (200 / 409 Stale)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/slots/{{slotId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{slotVersion}},\n  \"capacity\": 8\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Slot Below Booked Capacity (422)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/slots/{{slotId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{slotVersion}},\n  \"capacity\": 0\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings & Waitlist",
+      "item": [
+        {
+          "name": "Create Booking with Idempotency-Key (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "postman-booking-key-001" }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slotId\": \"{{slotId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Duplicate or Full Booking (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slotId\": \"{{slotId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Booking Outside Cutoff (200 / 422 Inside Cutoff)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "Join Waitlist Idempotent (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/waitlist",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slotId\": \"{{slotId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mark Booking Outcome as Counsellor (200 / 403 / 422)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{counsellorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/outcome",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"attended\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mark Booking Outcome as Student (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/outcome",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"attended\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics & Audit",
+      "item": [
+        {
+          "name": "Counsellor Analytics (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{counsellorToken}}" }],
+            "url": "{{baseUrl}}/analytics/counsellor/{{counsellorId}}"
+          }
+        },
+        {
+          "name": "Audit Logs Paginated (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/audit?entity=WaitlistEntry&limit=25"
+          }
+        },
+        {
+          "name": "Audit Logs as Student (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/audit"
+          }
+        }
+      ]
+    }
+  ]
+}
