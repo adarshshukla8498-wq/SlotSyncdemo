@@ -6,6 +6,7 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
 const rawBaseQuery = fetchBaseQuery({
   baseUrl,
   credentials: 'include',
+  timeout: 60_000,
   prepareHeaders(headers, { getState }) {
     const token = getState().auth.accessToken;
     if (token) {

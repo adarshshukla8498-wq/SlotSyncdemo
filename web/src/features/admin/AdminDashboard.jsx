@@ -35,17 +35,31 @@ export function AdminDashboard() {
   const counsellors = counsellorsData?.data?.counsellors || [];
 
   // Analytics
-  const { data: instAnalytics, isLoading: instLoading } = useGetInstituteAnalyticsQuery(undefined, {
+  const {
+    data: instAnalytics,
+    isLoading: instLoading,
+    isError: instError,
+    refetch: refetchInstituteAnalytics,
+  } = useGetInstituteAnalyticsQuery(undefined, {
     skip: selectedCounsellorId !== 'institute',
   });
-  const { data: counsAnalytics, isLoading: counsLoading } = useGetCounsellorAnalyticsQuery(
-    selectedCounsellorId,
-    { skip: selectedCounsellorId === 'institute' },
-  );
+  const {
+    data: counsAnalytics,
+    isLoading: counsLoading,
+    isError: counsError,
+    refetch: refetchCounsellorAnalytics,
+  } = useGetCounsellorAnalyticsQuery(selectedCounsellorId, {
+    skip: selectedCounsellorId === 'institute',
+  });
 
   const analytics =
     selectedCounsellorId === 'institute' ? instAnalytics?.data : counsAnalytics?.data;
   const analyticsLoading = selectedCounsellorId === 'institute' ? instLoading : counsLoading;
+  const analyticsError = selectedCounsellorId === 'institute' ? instError : counsError;
+  const refetchAnalytics =
+    selectedCounsellorId === 'institute'
+      ? refetchInstituteAnalytics
+      : refetchCounsellorAnalytics;
 
   // Slots management
   const [slotCursorStack, setSlotCursorStack] = useState([undefined]);
@@ -214,6 +228,16 @@ export function AdminDashboard() {
 
           {analyticsLoading ? (
             <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+          ) : analyticsError ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+            >
+              <p>Analytics could not be loaded.</p>
+              <button type="button" onClick={refetchAnalytics} className="mt-2 underline">
+                Retry
+              </button>
+            </div>
           ) : analytics ? (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -326,7 +350,9 @@ export function AdminDashboard() {
                 )}
               </div>
             </>
-          ) : null}
+          ) : (
+            <p className="text-sm text-slate-500">No analytics are available yet.</p>
+          )}
         </div>
       )}
 
