@@ -9,6 +9,8 @@ import { RegisterPage } from './features/auth/RegisterPage';
 import { CounsellorDashboard } from './features/counsellor/CounsellorDashboard';
 import { StudentDashboard } from './features/student/StudentDashboard';
 
+const SESSION_RESTORE_TIMEOUT_MS = 30_000;
+
 function RootRedirect() {
   const { user, accessToken, bootstrapped } = useSelector((state) => state.auth);
   if (!bootstrapped) {
@@ -35,11 +37,17 @@ export default function App() {
 
     const base = import.meta.env.VITE_API_BASE_URL || '/api';
     let cancelled = false;
+    const controller = new window.AbortController();
+    const timeoutId = window.setTimeout(
+      () => controller.abort(),
+      SESSION_RESTORE_TIMEOUT_MS,
+    );
 
     window
       .fetch(`${base}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
+        signal: controller.signal,
       })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
@@ -51,11 +59,17 @@ export default function App() {
         }
       })
       .catch(() => {
+        if (!cancelled) dispatch(clearCredentials());
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
         if (!cancelled) dispatch(setBootstrapped());
       });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [dispatch]);
 

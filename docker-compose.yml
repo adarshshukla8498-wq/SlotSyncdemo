@@ -1,7 +1,7 @@
 services:
   mongo:
     image: mongo:8.0.4
-    command: ["mongod", "--replSet", "rs0", "--bind_all"]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
@@ -15,10 +15,10 @@ services:
           "--eval",
           "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }",
         ]
-      interval: 5s
-      timeout: 5s
+      interval: 10s
+      timeout: 45s
       retries: 15
-      start_period: 10s
+      start_period: 60s
     restart: unless-stopped
 
   api:
