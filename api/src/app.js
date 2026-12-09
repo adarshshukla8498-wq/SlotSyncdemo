@@ -1,3 +1,4 @@
+
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -22,6 +23,15 @@ export function createApp() {
   );
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
+
+  // Backend health check
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      success: true,
+      message: 'SlotSync Backend is running!',
+      status: 'OK',
+    });
+  });
 
   app.use('/api', apiRouter);
 
